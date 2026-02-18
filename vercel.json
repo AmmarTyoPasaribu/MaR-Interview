@@ -1,4 +1,7 @@
 {
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": ".",
   "rewrites": [
     { "source": "/api/templates", "destination": "/api/templates" },
     { "source": "/api/template-detail", "destination": "/api/template-detail" },
