@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaR Interview — Penilaian Kandidat</title>
+    <meta name="description" content="Sistem penilaian interview kandidat. Buat template, lakukan interview, dan lihat leaderboard.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        cream: { 50: '#fafaf8', 100: '#f5f4f0', 200: '#e8e7e2', 300: '#d8d7d2' },
+                        amber: { 50: '#fffbeb', 100: '#fef3c7', 200: '#fde68a', 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 700: '#b45309', 800: '#92400e' },
+                    },
+                },
+            },
+        }
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-cream-50 font-sans text-gray-900 antialiased min-h-screen">
+
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 bg-cream-50/90 backdrop-blur-lg border-b border-cream-200">
+        <div class="max-w-4xl mx-auto px-6 flex items-center justify-between h-16">
+            <a class="flex items-center gap-2.5 font-extrabold text-lg cursor-pointer select-none group" onclick="navigate('#/')">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-base shadow-lg shadow-amber-500/25 group-hover:shadow-amber-500/40 transition-shadow">📋</div>
+                <span>MaR <span class="text-amber-500">Interview</span></span>
+            </a>
+            <div id="nav-actions" class="flex items-center gap-3"></div>
+        </div>
+    </nav>
+
+    <!-- App Container -->
+    <div id="app" class="max-w-4xl mx-auto px-6 pt-10 pb-16"></div>
+
+    <!-- Detail Modal Container -->
+    <div id="detail-modal"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,7 +1,13 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": ".next",
-  "framework": "nextjs",
-  "installCommand": "npm install",
-  "devCommand": "npm run dev"
+  "rewrites": [
+    { "source": "/api/templates", "destination": "/api/templates" },
+    { "source": "/api/template-detail", "destination": "/api/template-detail" },
+    { "source": "/api/template-delete", "destination": "/api/template-delete" },
+    { "source": "/api/sessions", "destination": "/api/sessions" },
+    { "source": "/api/session-detail", "destination": "/api/session-detail" },
+    { "source": "/api/session-scores", "destination": "/api/session-scores" },
+    { "source": "/api/session-delete", "destination": "/api/session-delete" },
+    { "source": "/api/sessions-delete", "destination": "/api/sessions-delete" },
+    { "source": "/api/leaderboard", "destination": "/api/leaderboard" }
+  ]
 }
