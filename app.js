@@ -41,6 +41,63 @@ function showLoading() {
 function fmtDate(d) { return d ? new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'; }
 function esc(s) { return s ? s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') : ''; }
 
+// ── Shared: Start Interview Modal ──
+// Can be called from template detail or leaderboard
+function openStartInterviewModal(templateId, templateTitle, afterNavigate) {
+    const container = document.getElementById('detail-modal');
+    container.innerHTML = `
+        <div class="modal-overlay" id="modal-bg">
+            <div class="card modal-box animate-fade-in">
+                <div class="card-header">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-lg shadow-md shadow-amber-500/20">▶</div>
+                        <div>
+                            <h2 class="font-bold">Mulai Interview</h2>
+                            <p class="text-xs text-gray-400">${esc(templateTitle)}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label class="form-label">Nama Interviewer</label>
+                        <input type="text" class="form-input" id="m-iw" placeholder="Nama Anda..." autofocus>
+                    </div>
+                    <div class="form-group !mb-0">
+                        <label class="form-label">Nama Kandidat</label>
+                        <input type="text" class="form-input" id="m-cd" placeholder="Nama kandidat...">
+                    </div>
+                </div>
+                <div class="px-6 pb-5 flex gap-2 justify-end">
+                    <button class="btn btn-ghost" id="m-cancel">Batal</button>
+                    <button class="btn btn-primary" id="m-go">▶ Mulai</button>
+                </div>
+            </div>
+        </div>`;
+
+    const close = () => { container.innerHTML = ''; };
+    document.getElementById('m-cancel').onclick = close;
+    document.getElementById('modal-bg').onclick = e => { if (e.target.id === 'modal-bg') close(); };
+
+    document.getElementById('m-go').onclick = async () => {
+        const iw = document.getElementById('m-iw').value.trim();
+        const cd = document.getElementById('m-cd').value.trim();
+        if (!iw || !cd) return;
+        const b = document.getElementById('m-go');
+        b.disabled = true; b.textContent = '⏳';
+        try {
+            const r = await fetch('/api/sessions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ template_id: templateId, candidate_name: cd, interviewer_name: iw })
+            });
+            const d = await r.json();
+            if (!r.ok) throw Error(d.error);
+            close();
+            navigate(`#/sessions/${d.id}`);
+        } catch (e) { alert(e.message); b.disabled = false; b.textContent = '▶ Mulai'; }
+    };
+}
+
 // ══════════════════════════════════════════
 // PAGE 1 — Dashboard
 // ══════════════════════════════════════════
@@ -54,14 +111,14 @@ async function pageHome() {
         if (!templates.length) {
             app.innerHTML = `
                 <div class="animate-fade-in">
-                    <div class="text-center mb-10">
+                    <div class="mb-10">
                         <h1 class="text-3xl font-extrabold tracking-tight mb-2">Dashboard</h1>
                         <p class="text-gray-400 text-sm">Kelola template interview dan mulai penilaian kandidat</p>
                     </div>
-                    <div class="card card-body text-center py-20 max-w-md mx-auto">
+                    <div class="card card-body text-center py-20 max-w-md">
                         <div class="text-5xl mb-5">📋</div>
                         <h3 class="text-lg font-bold text-gray-700 mb-2">Belum ada template</h3>
-                        <p class="text-sm text-gray-400 mb-6 max-w-xs mx-auto">Buat template interview pertama Anda untuk mulai menilai kandidat</p>
+                        <p class="text-sm text-gray-400 mb-6">Buat template interview pertama Anda untuk mulai menilai kandidat</p>
                         <button class="btn btn-primary mx-auto" onclick="navigate('#/templates/new')">+ Buat Template Pertama</button>
                     </div>
                 </div>`;
@@ -87,7 +144,7 @@ async function pageHome() {
                     </div>
                     <button class="btn btn-primary hidden sm:inline-flex" onclick="navigate('#/templates/new')">+ Buat Template Baru</button>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${cards}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${cards}</div>
             </div>`;
     } catch (e) {
         app.innerHTML = `<div class="alert alert-error animate-fade-in">⚠️ Gagal memuat: ${e.message}</div>`;
@@ -250,7 +307,6 @@ async function pageTemplateDetail(id) {
                     <div class="card-header"><h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider">Daftar Pertanyaan</h2></div>
                     ${qRows}
                 </div>
-                <div id="modal-area"></div>
             </div>`;
 
         // Delete
@@ -260,49 +316,9 @@ async function pageTemplateDetail(id) {
             try { const r = await fetch(`/api/template-delete?id=${t.id}`, { method: 'DELETE' }); if (!r.ok) throw Error(); navigate('#/'); } catch { alert('Gagal menghapus'); b.disabled = false; b.textContent = '🗑 Hapus'; }
         };
 
-        // Start interview modal
+        // Start interview — use shared modal
         document.getElementById('btn-start').onclick = () => {
-            document.getElementById('modal-area').innerHTML = `
-                <div class="modal-overlay" id="modal-bg">
-                    <div class="card modal-box animate-fade-in">
-                        <div class="card-header">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-lg shadow-md shadow-amber-500/20">▶</div>
-                                <div>
-                                    <h2 class="font-bold">Mulai Interview</h2>
-                                    <p class="text-xs text-gray-400">${esc(t.title)}</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="card-body">
-                            <div class="form-group">
-                                <label class="form-label">Nama Interviewer</label>
-                                <input type="text" class="form-input" id="m-iw" placeholder="Nama Anda..." autofocus>
-                            </div>
-                            <div class="form-group !mb-0">
-                                <label class="form-label">Nama Kandidat</label>
-                                <input type="text" class="form-input" id="m-cd" placeholder="Nama kandidat...">
-                            </div>
-                        </div>
-                        <div class="px-6 pb-5 flex gap-2 justify-end">
-                            <button class="btn btn-ghost" id="m-cancel">Batal</button>
-                            <button class="btn btn-primary" id="m-go">▶ Mulai</button>
-                        </div>
-                    </div>
-                </div>`;
-            const close = () => { document.getElementById('modal-area').innerHTML = ''; };
-            document.getElementById('m-cancel').onclick = close;
-            document.getElementById('modal-bg').onclick = e => { if (e.target.id === 'modal-bg') close(); };
-            document.getElementById('m-go').onclick = async () => {
-                const iw = document.getElementById('m-iw').value.trim(), cd = document.getElementById('m-cd').value.trim();
-                if (!iw || !cd) return;
-                const b = document.getElementById('m-go'); b.disabled = true; b.textContent = '⏳';
-                try {
-                    const r = await fetch('/api/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template_id: t.id, candidate_name: cd, interviewer_name: iw }) });
-                    const d = await r.json(); if (!r.ok) throw Error(d.error);
-                    navigate(`#/sessions/${d.id}`);
-                } catch (e) { alert(e.message); b.disabled = false; b.textContent = '▶ Mulai'; }
-            };
+            openStartInterviewModal(t.id, t.title);
         };
     } catch (e) {
         app.innerHTML = `<div class="alert alert-error animate-fade-in">⚠️ ${e.message}</div>`;
@@ -424,10 +440,8 @@ async function pageLeaderboard(tid) {
         const medal = i => ['🥇','🥈','🥉'][i] || `<span class="text-gray-400 text-xs font-bold">${i+1}</span>`;
         const scoreClass = (s, m) => { const p = m > 0 ? (s/m)*100 : 0; if (p >= 80) return 'bg-emerald-100 text-emerald-700'; if (p >= 60) return 'bg-blue-100 text-blue-700'; if (p >= 40) return 'bg-amber-100 text-amber-700'; return 'bg-red-100 text-red-700'; };
 
-        // Question headers: Soal 1, Soal 2, ...
         const qHeads = questions.map((_, i) => `<th class="px-2 py-3 text-center text-[11px] font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap">S${i+1}</th>`).join('');
 
-        // Rows
         let rows = '';
         if (!sessions.length) {
             rows = `<tr><td colspan="${5 + questions.length}" class="text-center py-16"><div class="text-4xl mb-3">📊</div><p class="text-sm font-medium text-gray-400">Belum ada data interview</p><p class="text-xs text-gray-300 mt-1">Mulai interview untuk melihat leaderboard</p></td></tr>`;
@@ -464,7 +478,6 @@ async function pageLeaderboard(tid) {
             }).join('');
         }
 
-        // Legend
         const legend = questions.map((q, i) => `
             <div class="flex items-start gap-2.5">
                 <span class="inline-flex items-center justify-center w-6 h-6 min-w-[24px] rounded-md bg-amber-100 text-amber-700 font-bold text-[11px]">${i+1}</span>
@@ -484,7 +497,7 @@ async function pageLeaderboard(tid) {
                             <span class="badge badge-green">${sessions.length} kandidat</span>
                         </div>
                     </div>
-                    <button class="btn btn-primary btn-sm" onclick="navigate('#/templates/${tid}')">▶ Interview Baru</button>
+                    <button class="btn btn-primary btn-sm" id="btn-lb-interview">▶ Interview Baru</button>
                 </div>
 
                 <div class="card overflow-hidden mb-5">
@@ -507,6 +520,11 @@ async function pageLeaderboard(tid) {
                     <div class="space-y-2.5">${legend}</div>
                 </div>
             </div>`;
+
+        // ▶ Interview Baru — opens modal directly on leaderboard, no redirect
+        document.getElementById('btn-lb-interview').onclick = () => {
+            openStartInterviewModal(tid, template_title);
+        };
 
         // Detail
         document.querySelectorAll('.btn-detail').forEach(b => {
